@@ -50,6 +50,27 @@ describe('GitOps', function () {
 		});
 	});
 
+	describe('committerEnv', function () {
+		const git = new GitOps('./repo', 'test-repo');
+		git.fakeDomain = 'fake.example.com';
+
+		it('should use the wiki author and date', function () {
+			const history = {dt: '2012-11-02T14:09:30Z', author: 'Some Author Name', id: 123, message: 'v1.2.3'};
+			assert.deepEqual(git.committerEnv(history), {
+				GIT_COMMITTER_NAME: 'Some Author Name',
+				GIT_COMMITTER_EMAIL: 'Some-Author-Name@fake.example.com',
+				GIT_COMMITTER_DATE: '2012-11-02T14:09:30Z',
+			});
+		});
+
+		it('should handle a missing author', function () {
+			const history = {dt: '2012-11-02T14:09:30Z', author: '', id: 123, message: 'v1.2.3'};
+			const env = git.committerEnv(history);
+			assert.equal(env.GIT_COMMITTER_NAME, '~anon');
+			assert.equal(env.GIT_COMMITTER_EMAIL, '~anon@fake.example.com');
+		});
+	});
+
 	describe('pDate', function () {
 		const git = new GitOps('./repo', 'test-repo');
 		function createEntry(dt) {

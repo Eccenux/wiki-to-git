@@ -34,6 +34,7 @@ export default class GitOps {
 			this._baseDir = dir;
 		}
 	}
+
 	/** @returns {String} Base, output directory. */
 	get baseDir() {
 		return this._baseDir;
@@ -75,8 +76,7 @@ export default class GitOps {
 		args.push('-m'); args.push(this.pMessage(history));
 		args.push(this.pAuthor(history));
 		args.push(this.pDate(history));
-		let env = {};
-		env.GIT_COMMITTER_DATE = history.dt.trim();
+		const env = this.committerEnv(history);
 
 		let result;
 		try {
@@ -104,25 +104,43 @@ export default class GitOps {
 		}
 		return message;
 	}
-	/** @private Author param. */
-	pAuthor(history) {
-		// git commit ... --author="Some Author Name <Some-Author-Name@fake.wikipedia.org>"
-		
+
+	/** @private Name and fake e-mail of the wiki author. */
+	identity(history) {
 		// base string
 		let name = history.author.trim();
 		// remove special characters
 		name = name.replaceAll(/[-="'@<>+]/g, ' ').replaceAll(/ +/g, ' ').trim();
 		// anon fallback
-		if (!name.length) {
-			console.warn('[WARNING] Author for rev %d (%s) is missing (removed?). Replacing with %s.', history.id, history.dt, this.emptyAuthor);
+		const missing = !name.length;
+		if (missing) {
 			name = this.emptyAuthor;
 		}
 		// mail-name
-		let mail = name.replaceAll(/\s/g, '-');
-		// final
-		let arg = `--author="${name} <${mail}@${this.fakeDomain}>"`;
-		return arg;
+		const email = `${name.replaceAll(/\s/g, '-')}@${this.fakeDomain}`;
+		return { name, email, missing };
 	}
+
+	/** @private Author param. */
+	pAuthor(history) {
+		// git commit ... --author="Some Author Name <Some-Author-Name@fake.wikipedia.org>"
+		const { name, email, missing } = this.identity(history);
+		if (missing) {
+			console.warn('[WARNING] Author for rev %d (%s) is missing (removed?). Replacing with %s.', history.id, history.dt, name);
+		}
+		return `--author="${name} <${email}>"`;
+	}
+
+	/** @private Environment that makes the committer the same as the author (instead of the local Git user). */
+	committerEnv(history) {
+		const { name, email } = this.identity(history);
+		return {
+			GIT_COMMITTER_NAME: name,
+			GIT_COMMITTER_EMAIL: email,
+			GIT_COMMITTER_DATE: history.dt.trim(),
+		};
+	}
+
 	/** @private Date param. */
 	pDate(history) {
 		// git commit ... --date='<ISO 8601>'

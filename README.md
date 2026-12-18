@@ -71,7 +71,7 @@ To check the details of the repo use this:
 ```
 git log --pretty=fuller
 ```
-This will show more details then typical log. Note that committer should be your Git account and the author should be an author from the Wiki page history.  
+This will show more details then typical log. Note that both the author and the committer should be the author from the Wiki page history (with a fake e-mail), not your Git account.  
 
 ## External links
 * [Wiki2git on npm](https://www.npmjs.com/package/wiki-to-git)
