@@ -70,13 +70,14 @@ export default class GitOps {
 	async commit(history) {
 		// git commit 
 		// -m "Description from history"
-		// --author="Some Author Name <Some-Author-Name@fake.wikipedia.org>"
+		// --author="Some Author Name <some-author-name@fake.wikipedia.org>"
 		// --date='<ISO date>' 
 		const args = ['commit'];
 		args.push('-m'); args.push(this.pMessage(history));
 		args.push(this.pAuthor(history));
 		args.push(this.pDate(history));
-		const env = this.committerEnv(history);
+		// `env` replaces the whole environment, so keep the existing variables (PATH, HOME etc.)
+		const env = { ...process.env, ...this.committerEnv(history) };
 
 		let result;
 		try {
@@ -116,14 +117,14 @@ export default class GitOps {
 		if (missing) {
 			name = this.emptyAuthor;
 		}
-		// mail-name
-		const email = `${name.replaceAll(/\s/g, '-')}@${this.fakeDomain}`;
+		// mail-name (lowercase, because GitHub shows the author and committer as two people when the e-mail has capital letters)
+		const email = `${name.replaceAll(/\s/g, '-')}@${this.fakeDomain}`.toLowerCase();
 		return { name, email, missing };
 	}
 
 	/** @private Author param. */
 	pAuthor(history) {
-		// git commit ... --author="Some Author Name <Some-Author-Name@fake.wikipedia.org>"
+		// git commit ... --author="Some Author Name <some-author-name@fake.wikipedia.org>"
 		const { name, email, missing } = this.identity(history);
 		if (missing) {
 			console.warn('[WARNING] Author for rev %d (%s) is missing (removed?). Replacing with %s.', history.id, history.dt, name);

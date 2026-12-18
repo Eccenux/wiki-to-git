@@ -16,24 +16,24 @@ describe('GitOps', function () {
 			let user = `Nux`;
 			let history = createEntry(user);
 			let result = git.pAuthor(history);
-			let expected = `--author="${user} <${user}@${fakeDomain}>"`;
+			let expected = `--author="${user} <${user.toLowerCase()}@${fakeDomain}>"`;
 			assert.equal(result, expected);
 
 			user = `Johnny`;
 			history = createEntry(user);
 			result = git.pAuthor(history);
-			expected = `--author="${user} <${user}@${fakeDomain}>"`;
+			expected = `--author="${user} <${user.toLowerCase()}@${fakeDomain}>"`;
 			assert.equal(result, expected);
 		});
 		it('should handle whitespace', function () {
 			let user = `Some Author Name`;
 			let history = createEntry(user);
 			let result = git.pAuthor(history);
-			let expected = `--author="${user} <Some-Author-Name@${fakeDomain}>"`;
+			let expected = `--author="${user} <some-author-name@${fakeDomain}>"`;
 			assert.equal(result, expected);
 		});
 		it('should remove special', function () {
-			let expected = `--author="Some Name <Some-Name@${fakeDomain}>"`;
+			let expected = `--author="Some Name <some-name@${fakeDomain}>"`;
 			let variants = [
 				`Some'Name`,
 				`Some@Name`,
@@ -58,7 +58,7 @@ describe('GitOps', function () {
 			const history = {dt: '2012-11-02T14:09:30Z', author: 'Some Author Name', id: 123, message: 'v1.2.3'};
 			assert.deepEqual(git.committerEnv(history), {
 				GIT_COMMITTER_NAME: 'Some Author Name',
-				GIT_COMMITTER_EMAIL: 'Some-Author-Name@fake.example.com',
+				GIT_COMMITTER_EMAIL: 'some-author-name@fake.example.com',
 				GIT_COMMITTER_DATE: '2012-11-02T14:09:30Z',
 			});
 		});
