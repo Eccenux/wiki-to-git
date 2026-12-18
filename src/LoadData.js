@@ -30,6 +30,8 @@ export class LoadData {
 		this.history = [];
 		/** Debug mode. */
 		this.debug = false;
+		/** Number of revisions to download per request when committing (the Action API allows at most 50). */
+		this.revBatchSize = 50;
 	}
 
 	/**
@@ -136,6 +138,59 @@ export class LoadData {
 			console.log('loadRev: ', data.timestamp, data.page.title, data.user.name);
 
 		return data.source;
+	}
+
+	/**
+	 * Load full revision data for many revisions at once.
+	 * @private
+	 * 
+	 * Uses the Action API, which accepts up to 50 revision IDs per request. If the contents are too big for one response, the API returns part of them with a `continue` value, and this fetches the rest.
+	 * 
+	 * Example url:
+	 * https://en.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&prop=revisions&rvprop=ids%7Ccontent&rvslots=main&revids=764138197%7C764138198
+	 * 
+	 * @param {Number[]} ids Revision IDs (at most 50).
+	 * @returns {Promise<Map<Number, String|false>>} Content by revision ID; false when a revision is not available (removed or hidden).
+	 */
+	async loadRevBatch(ids) {
+		if (!this.origin.length) {
+			throw 'You must set site (or origin) to load revsion content.';
+		}
+		const contents = new Map();
+		for (const id of ids) {
+			contents.set(id, false);
+		}
+		let cont = {};
+		do {
+			const params = new URLSearchParams({
+				action: 'query',
+				format: 'json',
+				formatversion: '2',
+				prop: 'revisions',
+				rvprop: 'ids|content',
+				rvslots: 'main',
+				revids: ids.join('|'),
+				...cont,
+			});
+			const data = await this.fetchWithRetry(`${this.origin}/w/api.php?${params}`);
+			if (data.error) {
+				throw new Error(`API error: ${data.error.code}: ${data.error.info}`);
+			}
+			for (const page of data.query?.pages ?? []) {
+				for (const revision of page.revisions ?? []) {
+					// content is missing for hidden (revision-deleted) revisions
+					const content = revision.slots?.main?.content;
+					if (typeof content === 'string' && contents.has(revision.revid)) {
+						contents.set(revision.revid, content);
+					}
+				}
+			}
+			if (this.debug)
+				console.log('loadRevBatch: %d ids, continue:', ids.length, data.continue);
+			cont = data.continue;
+		} while (cont);
+
+		return contents;
 	}
 
 	/**
@@ -256,17 +311,23 @@ export class LoadData {
 		}
 		const git = new GitOps(this.baseDir, repoName);
 
-		const dir = this.baseDir + repoName + '/';
+		const dstFile = this.baseDir + repoName + '/' + filename;
 		this.sortHistory();
-		for (const history of this.history) {
-			// console.log(history.dt);
-			let data = await this.saveRev(history.id, dir + filename);
-			if (data === false) {
-				console.warn('[WARNING] Revision %d (%s) is not available for »%s« (removed?). Skipping that revision.', history.id, history.dt, filename);
-				continue;
+		const total = this.history.length;
+		for (let start = 0; start < total; start += this.revBatchSize) {
+			const batch = this.history.slice(start, start + this.revBatchSize);
+			console.log('Downloading revisions %d-%d of %d...', start + 1, start + batch.length, total);
+			const contents = await this.loadRevBatch(batch.map(history => history.id));
+			for (const history of batch) {
+				const data = contents.get(history.id);
+				if (!data) {
+					console.warn('[WARNING] Revision %d (%s) is not available for »%s« (removed?). Skipping that revision.', history.id, history.dt, filename);
+					continue;
+				}
+				await fsa.writeFile(dstFile, data);
+				await git.addAll();
+				await git.commit(history);
 			}
-			await git.addAll();
-			await git.commit(history);
 		}
 	}
 
