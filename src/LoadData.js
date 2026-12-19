@@ -51,8 +51,8 @@ export class LoadData {
 		let url = `${this.origin}/w/rest.php/v1/page/${encodeURIComponent(page)}/history`;
 		let count = 0;
 		do {
-			const response = await fetch(url);
-			url = await this.loadPage(response);
+			const data = await this.fetchWithRetry(url);
+			url = this.loadPage(data);
 
 			// page limit (batches limit)
 			if (options.pages > 0) {
@@ -90,12 +90,10 @@ export class LoadData {
 	 * Example start url:
 	 * https://en.wikipedia.org/w/rest.php/v1/page/Agapanthus/history
 	 * 
-	 * @param {Response} response Page result.
+	 * @param {Object} data Parsed JSON of the history page.
 	 * @returns Next URL.
 	 */
-	async loadPage(response) {
-		const data = await response.json();
-
+	loadPage(data) {
 		// empty
 		if (!data?.revisions?.length) {
 			console.warn('no data', data);
