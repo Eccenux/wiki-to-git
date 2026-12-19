@@ -20,7 +20,7 @@ Wiki2git 1.1 has been successfully tested with Node versions 14, 16, 18, and 20.
 Run first `npm i`.
 You might want to run `npm up` to update some scripts too.
 
-Recomended global modules/tools:
+Recommended global modules/tools:
 ```bash
 npm install -g eslint
 ```
