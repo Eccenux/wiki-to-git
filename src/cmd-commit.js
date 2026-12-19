@@ -24,9 +24,9 @@ export async function runScript(site, repoName, filename, historyFile = '') {
 	 * Create Git repo.
 	 */
 	console.log('\n\nCreating Git repo (%s).', repoName);
-	loader.repoCreate(repoName);
+	await loader.repoCreate(repoName);
 	console.log('\nSave history as %s.', filename);
-	loader.repoCommit(repoName, filename);
+	await loader.repoCommit(repoName, filename);
 }
 
 const test = 0;
