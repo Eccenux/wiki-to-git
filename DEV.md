@@ -34,7 +34,7 @@ Command line tools are defined as `bin` scripts in the `package.json`.
 
 ### Debugging cmd tools
 
-To make debugging easier actual script is spearated from a command line tool.
+To make debugging easier actual script is separated from a command line tool.
 So e.g. `src\cmd-load.js` defines `runScript` and can be used for debugging.
 And `src\cmd-load-cmd.js` is only parsing command line arguments (and executing `runScript`).
 
