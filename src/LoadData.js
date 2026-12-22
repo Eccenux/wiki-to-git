@@ -200,9 +200,10 @@ export class LoadData {
 	 */
 	async fetchWithRetry(url, retries = 5) {
 		for (let attempt = 0; attempt <= retries; attempt++) {
+			// UA required for WMF wikis: https://foundation.wikimedia.org/wiki/Policy:Wikimedia_Foundation_User-Agent_Policy
 			const response = await fetch(url, {
 				headers: new Headers( {
-					'User-Agent': 'Wiki2Git/1.4 (wikipedia:pl; User:Nux)'
+					'User-Agent': 'Wiki2Git/1.5 (https://en.wikipedia.org/wiki/Wikipedia:Wiki-to-Git)'
 				} )
 			});
 

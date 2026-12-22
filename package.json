@@ -1,6 +1,6 @@
 {
   "name": "wiki-to-git",
-  "version": "1.5.1",
+  "version": "1.5.2",
   "description": "Node.js tool for downloading MediaWiki page history and pushing it to a Git repository. Provides commands: wiki2git-load and wiki2git-commit (use -h for help).",
   "type": "module",
   "main": "src/main.js",
